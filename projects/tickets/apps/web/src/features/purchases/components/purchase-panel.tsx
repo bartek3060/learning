@@ -32,8 +32,18 @@ export function PurchasePanel({ event, onCancel }: PurchasePanelProps) {
 
   const changeQuantity = (next: number) => startNewAttempt(next);
 
-  const pay = () => {
-    purchase.mutate({ eventId: event.id, quantity, idempotencyKey });
+  const pay = (key: string = idempotencyKey) => {
+    purchase.mutate({ eventId: event.id, quantity, idempotencyKey: key });
+  };
+
+  const retry = () => {
+    if (error?.retryWithNewKey) {
+      const newKey = crypto.randomUUID();
+      setIdempotencyKey(newKey);
+      pay(newKey);
+      return;
+    }
+    pay();
   };
 
   if (purchase.isSuccess) {
@@ -100,7 +110,7 @@ export function PurchasePanel({ event, onCancel }: PurchasePanelProps) {
           <button
             disabled={purchase.isPending}
             type="button"
-            onClick={pay}
+            onClick={error ? retry : () => pay()}
             className="rounded-md bg-ink px-4 py-2 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
           >
             {purchase.isPending

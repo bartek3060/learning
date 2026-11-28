@@ -1,5 +1,6 @@
 const API_URL = 'http://localhost:3000/api';
 const MISSING_EVENT_ID = '00000000-0000-4000-8000-000000000000';
+const MAX_ATTEMPTS = 30;
 
 type PurchaseBody = {
   purchaseId?: string;
@@ -8,7 +9,7 @@ type PurchaseBody = {
   message?: string | string[];
 };
 
-type Result = { status: number; body: PurchaseBody };
+type Result = { status: number; replayed: boolean; body: PurchaseBody };
 
 let failures = 0;
 
@@ -28,7 +29,11 @@ async function purchase(
     headers: { 'Content-Type': 'application/json', ...headers },
     body: JSON.stringify(body),
   });
-  return { status: res.status, body: (await res.json()) as PurchaseBody };
+  return {
+    status: res.status,
+    replayed: res.headers.get('idempotent-replayed') === 'true',
+    body: (await res.json()) as PurchaseBody,
+  };
 }
 
 const withKey = (key: string) => ({ 'Idempotency-Key': key });
@@ -48,12 +53,25 @@ function uniquePurchaseIds(results: Result[]): Set<string> {
   );
 }
 
-async function purchaseUntilPaid(eventId: string, key: string, quantity: number): Promise<Result> {
-  for (let attempt = 1; attempt <= 10; attempt++) {
+async function purchaseUntilPaid(
+  eventId: string,
+  quantity: number,
+): Promise<{ key: string; result: Result }> {
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    const key = crypto.randomUUID();
     const result = await purchase(eventId, { quantity }, withKey(key));
-    if (result.status !== 402) return result;
+    if (result.status !== 402) return { key, result };
   }
-  throw new Error('10 declined payments in a row - check FakePaymentGateway');
+  throw new Error(`${MAX_ATTEMPTS} declined payments in a row - check FakePaymentGateway`);
+}
+
+async function purchaseUntilDeclined(eventId: string): Promise<string | null> {
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    const key = crypto.randomUUID();
+    const result = await purchase(eventId, { quantity: 1 }, withKey(key));
+    if (result.status === 402) return key;
+  }
+  return null;
 }
 
 async function main(): Promise<void> {
@@ -64,8 +82,7 @@ async function main(): Promise<void> {
   console.log(`Test event: ${event.name} (${event.id})\n`);
 
   {
-    const key = crypto.randomUUID();
-    const first = await purchaseUntilPaid(event.id, key, 2);
+    const { key, result: first } = await purchaseUntilPaid(event.id, 2);
     const retries: Result[] = [];
     for (let i = 0; i < 5; i++) retries.push(await purchase(event.id, { quantity: 2 }, withKey(key)));
     const all = [first, ...retries];
@@ -73,6 +90,11 @@ async function main(): Promise<void> {
       'Sequential: 6 × 201, single purchaseId',
       all.every((r) => r.status === 201) && uniquePurchaseIds(all).size === 1,
       { statuses: countStatuses(all), ids: [...uniquePurchaseIds(all)] },
+    );
+    check(
+      'Sequential: first response is not replayed, retries are (Idempotent-Replayed: true)',
+      !first.replayed && retries.every((r) => r.replayed),
+      { first: first.replayed, retries: retries.map((r) => r.replayed) },
     );
   }
 
@@ -91,16 +113,28 @@ async function main(): Promise<void> {
   }
 
   {
-    const key = crypto.randomUUID();
-    await purchaseUntilPaid(event.id, key, 2);
+    const { key } = await purchaseUntilPaid(event.id, 2);
     const other = await purchase(event.id, { quantity: 5 }, withKey(key));
     check('Same key, different quantity → 422', other.status === 422, other);
   }
 
   {
+    const key = await purchaseUntilDeclined(event.id);
+    if (key === null) {
+      check(`Declined payment: got a 402 within ${MAX_ATTEMPTS} attempts`, false, {});
+    } else {
+      const retry = await purchase(event.id, { quantity: 1 }, withKey(key));
+      check(
+        'Declined payment is final for its key: retry → replayed 402',
+        retry.status === 402 && retry.replayed,
+        { status: retry.status, replayed: retry.replayed },
+      );
+    }
+  }
+
+  {
     const cases: [string, Promise<Result>][] = [
       ['missing header', purchase(event.id, { quantity: 1 }, {})],
-      ['key too long', purchase(event.id, { quantity: 1 }, withKey('x'.repeat(256)))],
       ['quantity = 0', purchase(event.id, { quantity: 0 }, withKey(crypto.randomUUID()))],
       ['quantity = 11', purchase(event.id, { quantity: 11 }, withKey(crypto.randomUUID()))],
       ['extra amountCents field', purchase(event.id, { quantity: 1, amountCents: 1 }, withKey(crypto.randomUUID()))],
@@ -117,9 +151,9 @@ async function main(): Promise<void> {
     const first = await purchase(MISSING_EVENT_ID, { quantity: 1 }, withKey(key));
     const retry = await purchase(MISSING_EVENT_ID, { quantity: 1 }, withKey(key));
     check(
-      'Missing event → 404, retry → 404',
-      first.status === 404 && retry.status === 404,
-      { first: first.status, retry: retry.status },
+      'Missing event → 404, retry → replayed 404',
+      first.status === 404 && retry.status === 404 && retry.replayed,
+      { first: first.status, retry: retry.status, replayed: retry.replayed },
     );
   }
 

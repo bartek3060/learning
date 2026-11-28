@@ -6,6 +6,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { EventsModule } from './events/events.module';
 import { PurchasesModule } from './purchases/purchases.module';
+import { IdempotencyModule } from '@nestjs/idempotency';
+import { TypeOrmIdempotencyStore } from './idempotency/typeorm-idempotency.store';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -21,10 +23,11 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         synchronize: false,
       }),
     }),
+    IdempotencyModule.forRoot({ scope: false }),
     EventsModule,
     PurchasesModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [AppService, TypeOrmIdempotencyStore],
 })
 export class AppModule {}
