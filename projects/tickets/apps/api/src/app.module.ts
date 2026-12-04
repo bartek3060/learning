@@ -8,6 +8,7 @@ import { EventsModule } from './events/events.module';
 import { PurchasesModule } from './purchases/purchases.module';
 import { IdempotencyModule } from '@nestjs/idempotency';
 import { TypeOrmIdempotencyStore } from './idempotency/typeorm-idempotency.store';
+import { SeatsModule } from './seats/seats.module';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -26,6 +27,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     IdempotencyModule.forRoot({ scope: false }),
     EventsModule,
     PurchasesModule,
+    SeatsModule,
   ],
   controllers: [AppController],
   providers: [AppService, TypeOrmIdempotencyStore],
