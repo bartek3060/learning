@@ -4,10 +4,11 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { SeatsController } from './seats.controller';
 import { SeatsService } from './seats.service';
 import { Event } from '../events/event.entity';
+import { ReservationsController } from './reservations.controller';
 
 @Module({
   imports: [TypeOrmModule.forFeature([Seat, Event])],
-  controllers: [SeatsController],
+  controllers: [SeatsController, ReservationsController],
   providers: [SeatsService],
 })
 export class SeatsModule {}

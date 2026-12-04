@@ -18,6 +18,9 @@ export enum SeatStatus {
 
 @Entity('seats')
 @Unique(['eventId', 'row', 'number'])
+@Check(
+  `"status" <> 'reserved' OR ("reservedBy" IS NOT NULL AND "reservedUntil" IS NOT NULL)`,
+)
 export class Seat {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
@@ -38,4 +41,10 @@ export class Seat {
   @Column({ type: 'int' })
   @Check(`"number" > 0`)
   number!: number;
+
+  @Column({ type: 'uuid', nullable: true })
+  reservedBy!: string | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  reservedUntil!: Date | null;
 }
