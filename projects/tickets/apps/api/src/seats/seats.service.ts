@@ -98,4 +98,11 @@ export class SeatsService {
       return { seatIds, expiresInSeconds: RESERVATION_TTL_SECONDS };
     });
   }
+
+  public async releaseSeats(eventId: string, clientId: string): Promise<void> {
+    await this.seatRepository.update(
+      { eventId, reservedBy: clientId, status: SeatStatus.Reserved },
+      { status: SeatStatus.Available, reservedBy: null, reservedUntil: null },
+    );
+  }
 }

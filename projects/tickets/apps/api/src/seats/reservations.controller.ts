@@ -1,4 +1,12 @@
-import { Body, Controller, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+} from '@nestjs/common';
 import { ClientId } from './client-id.decorator';
 import { ReserveSeatsDto } from './reserve-seats.dto';
 import { SeatsService } from './seats.service';
@@ -18,5 +26,14 @@ export class ReservationsController {
       body.seatIds,
       clientId,
     );
+  }
+
+  @Delete()
+  @HttpCode(204)
+  public async releaseReservation(
+    @ClientId(ParseUUIDPipe) clientId: string,
+    @Param('eventId', ParseUUIDPipe) eventId: string,
+  ): Promise<void> {
+    await this.seatsService.releaseSeats(eventId, clientId);
   }
 }

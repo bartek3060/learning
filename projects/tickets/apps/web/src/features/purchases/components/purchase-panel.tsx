@@ -1,21 +1,23 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import { formatPrice, formatTickets } from "../../../lib/format";
 import type { EventDto } from "../../events/api/get-events";
 import { useCreatePurchase } from "../api/create-purchase";
 import { getPurchaseError } from "../api/purchase-error";
 import { PurchaseConfirmation } from "./purchase-confirmation";
 
-const MIN_QUANTITY = 1;
-const MAX_QUANTITY = 10;
-
 interface PurchasePanelProps {
   event: EventDto;
+  quantity: number;
   onCancel: () => void;
+  onBuyAgain: () => void;
 }
 
-export function PurchasePanel({ event, onCancel }: PurchasePanelProps) {
-  const quantityLabelId = useId();
-  const [quantity, setQuantity] = useState(MIN_QUANTITY);
+export function PurchasePanel({
+  event,
+  quantity,
+  onCancel,
+  onBuyAgain,
+}: PurchasePanelProps) {
   const [idempotencyKey, setIdempotencyKey] = useState(() =>
     crypto.randomUUID(),
   );
@@ -23,14 +25,6 @@ export function PurchasePanel({ event, onCancel }: PurchasePanelProps) {
 
   const totalCents = event.priceCents * quantity;
   const error = purchase.isError ? getPurchaseError(purchase.error) : null;
-
-  const startNewAttempt = (nextQuantity: number) => {
-    setQuantity(nextQuantity);
-    setIdempotencyKey(crypto.randomUUID());
-    purchase.reset();
-  };
-
-  const changeQuantity = (next: number) => startNewAttempt(next);
 
   const pay = (key: string = idempotencyKey) => {
     purchase.mutate({ eventId: event.id, quantity, idempotencyKey: key });
@@ -51,7 +45,7 @@ export function PurchasePanel({ event, onCancel }: PurchasePanelProps) {
       <div className="mt-4 border-t border-ink/10 pt-4">
         <PurchaseConfirmation
           purchase={purchase.data}
-          onBuyAgain={() => startNewAttempt(MIN_QUANTITY)}
+          onBuyAgain={onBuyAgain}
         />
       </div>
     );
@@ -62,39 +56,7 @@ export function PurchasePanel({ event, onCancel }: PurchasePanelProps) {
       className="mt-4 border-t border-ink/10 pt-4"
       data-idempotency-key={idempotencyKey}
     >
-      <div className="flex flex-wrap items-center gap-4">
-        <span id={quantityLabelId}>Liczba biletów</span>
-
-        <div
-          role="group"
-          aria-labelledby={quantityLabelId}
-          className="flex items-center gap-2"
-        >
-          <button
-            type="button"
-            aria-label="Zmniejsz liczbę biletów"
-            disabled={purchase.isPending || quantity <= MIN_QUANTITY}
-            onClick={() => changeQuantity(quantity - 1)}
-            className="size-9 rounded-md border border-ink/20 font-display text-xl disabled:opacity-40"
-          >
-            −
-          </button>
-          <output className="w-8 text-center font-display text-2xl font-semibold">
-            {quantity}
-          </output>
-          <button
-            type="button"
-            aria-label="Zwiększ liczbę biletów"
-            disabled={purchase.isPending || quantity >= MAX_QUANTITY}
-            onClick={() => changeQuantity(quantity + 1)}
-            className="size-9 rounded-md border border-ink/20 font-display text-xl disabled:opacity-40"
-          >
-            +
-          </button>
-        </div>
-      </div>
-
-      <p className="mt-3 text-muted">
+      <p className="text-muted">
         {formatTickets(quantity)}, razem{" "}
         <span className="font-semibold text-ink">
           {formatPrice(totalCents)}

@@ -41,6 +41,14 @@ async function reserve(
   return { status: res.status, clientId, body: (await res.json()) as ReservationBody };
 }
 
+async function release(eventId: string, clientId: string | null): Promise<number> {
+  const res = await fetch(`${API_URL}/events/${eventId}/reservations`, {
+    method: 'DELETE',
+    headers: clientId ? { 'X-Client-Id': clientId } : {},
+  });
+  return res.status;
+}
+
 const reserveAs = (eventId: string, seatIds: string[], clientId = crypto.randomUUID()) =>
   reserve(eventId, { seatIds }, clientId);
 
@@ -209,6 +217,41 @@ async function main(): Promise<void> {
           seats.get(seatIds[1])?.status === 'available',
         { result, seat: seats.get(seatIds[1]) },
       );
+    }
+
+    {
+      await resetSeats(db, seatIds);
+      const owner = crypto.randomUUID();
+      const stranger = crypto.randomUUID();
+      const target = seatIds.slice(0, 2);
+      await db.query(`UPDATE seats SET status = 'sold' WHERE id = $1`, [seatIds[2]]);
+      const reserved = await reserveAs(event.id, target, owner);
+      const strangerRelease = await release(event.id, stranger);
+      const afterStranger = await loadSeats(db, target);
+      const ownerRelease = await release(event.id, owner);
+      const afterOwner = await loadSeats(db, [...target, seatIds[2]]);
+      const secondRelease = await release(event.id, owner);
+      const missingHeader = await release(event.id, null);
+      check(
+        "Release: another client's DELETE → 204 and my seats stay reserved",
+        reserved.status === 201 &&
+          strangerRelease === 204 &&
+          target.every((id) => afterStranger.get(id)?.reservedBy === owner),
+        { reserved: reserved.status, strangerRelease, seats: [...afterStranger.values()] },
+      );
+      check(
+        'Release: owner DELETE → 204, seats available, sold seat untouched',
+        ownerRelease === 204 &&
+          target.every((id) => afterOwner.get(id)?.status === 'available' && afterOwner.get(id)?.reservedBy === null) &&
+          afterOwner.get(seatIds[2])?.status === 'sold',
+        { ownerRelease, seats: [...afterOwner.values()] },
+      );
+      check(
+        'Release: second DELETE is idempotent → 204',
+        secondRelease === 204,
+        { secondRelease },
+      );
+      check('Release: missing X-Client-Id → 400', missingHeader === 400, { missingHeader });
     }
 
     {

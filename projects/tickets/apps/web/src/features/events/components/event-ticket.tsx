@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { PurchasePanel } from "../../purchases/components/purchase-panel";
+import { SeatReservationPanel } from "../../seats/components/seat-reservation-panel";
 import { formatPrice } from "../../../lib/format";
 import type { EventDto } from "../api/get-events";
 
@@ -61,7 +61,10 @@ export function EventTicket({ event }: { event: EventDto }) {
         </div>
 
         {isBuying && (
-          <PurchasePanel event={event} onCancel={() => setIsBuying(false)} />
+          <SeatReservationPanel
+            event={event}
+            onClose={() => setIsBuying(false)}
+          />
         )}
       </div>
     </article>
