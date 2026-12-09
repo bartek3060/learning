@@ -1,0 +1,27 @@
+{
+  "name": "03-queues",
+  "private": true,
+  "scripts": {
+    "build": "nest build",
+    "api": "nest start --watch",
+    "workers": "nest build && node dist/run-workers.js",
+    "produce": "curl -s -X POST localhost:3003/lab/produce && echo",
+    "report": "curl -s localhost:3003/lab/report && echo",
+    "reset": "curl -s -X POST localhost:3003/lab/reset && echo"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^12.0.0",
+    "@types/node": "^24.0.0",
+    "typescript": "^6.0.2"
+  },
+  "dependencies": {
+    "@nestjs/bullmq": "^12.0.2",
+    "@nestjs/common": "^12.6.3",
+    "@nestjs/core": "^12.6.3",
+    "@nestjs/platform-express": "^12.6.3",
+    "bullmq": "^6.7.13",
+    "ioredis": "^6.1.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  }
+}
