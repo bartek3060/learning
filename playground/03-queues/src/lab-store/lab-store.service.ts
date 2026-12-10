@@ -43,7 +43,8 @@ export class LabStore implements OnModuleDestroy {
   }
 
   async clear(): Promise<void> {
-    await this.redis.del(...Object.values(KEYS));
+    const sentFlags = await this.redis.keys('ticket-sent:*');
+    await this.redis.del(...Object.values(KEYS), ...sentFlags);
   }
 
   async onModuleDestroy(): Promise<void> {
