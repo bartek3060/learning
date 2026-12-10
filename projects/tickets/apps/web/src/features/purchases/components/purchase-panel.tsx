@@ -1,33 +1,38 @@
 import { useState } from "react";
 import { formatPrice, formatTickets } from "../../../lib/format";
 import type { EventDto } from "../../events/api/get-events";
-import { useCreatePurchase } from "../api/create-purchase";
+import { useCreatePurchase, type PurchaseDto } from "../api/create-purchase";
 import { getPurchaseError } from "../api/purchase-error";
-import { PurchaseConfirmation } from "./purchase-confirmation";
 
 interface PurchasePanelProps {
   event: EventDto;
-  quantity: number;
+  seatIds: string[];
   onCancel: () => void;
-  onBuyAgain: () => void;
+  onPurchased: (purchase: PurchaseDto) => void;
+  onStartOver: () => void;
 }
 
 export function PurchasePanel({
   event,
-  quantity,
+  seatIds,
   onCancel,
-  onBuyAgain,
+  onPurchased,
+  onStartOver,
 }: PurchasePanelProps) {
   const [idempotencyKey, setIdempotencyKey] = useState(() =>
     crypto.randomUUID(),
   );
   const purchase = useCreatePurchase();
 
+  const quantity = seatIds.length;
   const totalCents = event.priceCents * quantity;
   const error = purchase.isError ? getPurchaseError(purchase.error) : null;
 
   const pay = (key: string = idempotencyKey) => {
-    purchase.mutate({ eventId: event.id, quantity, idempotencyKey: key });
+    purchase.mutate(
+      { eventId: event.id, seatIds, idempotencyKey: key },
+      { onSuccess: onPurchased },
+    );
   };
 
   const retry = () => {
@@ -39,17 +44,6 @@ export function PurchasePanel({
     }
     pay();
   };
-
-  if (purchase.isSuccess) {
-    return (
-      <div className="mt-4 border-t border-ink/10 pt-4">
-        <PurchaseConfirmation
-          purchase={purchase.data}
-          onBuyAgain={onBuyAgain}
-        />
-      </div>
-    );
-  }
 
   return (
     <div
@@ -67,30 +61,42 @@ export function PurchasePanel({
         {error && <p className="mt-3 text-stamp">{error.message}</p>}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-4">
-        {error?.canRetry !== false && (
+      {error?.reservationLost ? (
+        <div className="mt-4">
+          <button
+            type="button"
+            onClick={onStartOver}
+            className="rounded-md bg-ink px-4 py-2 font-semibold text-white"
+          >
+            Wybierz miejsca ponownie
+          </button>
+        </div>
+      ) : (
+        <div className="mt-4 flex flex-wrap items-center gap-4">
+          {error?.canRetry !== false && (
+            <button
+              disabled={purchase.isPending}
+              type="button"
+              onClick={error ? retry : () => pay()}
+              className="rounded-md bg-ink px-4 py-2 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {purchase.isPending
+                ? "Płacę…"
+                : error
+                  ? "Spróbuj ponownie"
+                  : `Zapłać ${formatPrice(totalCents)}`}
+            </button>
+          )}
           <button
             disabled={purchase.isPending}
             type="button"
-            onClick={error ? retry : () => pay()}
-            className="rounded-md bg-ink px-4 py-2 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+            onClick={onCancel}
+            className="text-muted underline underline-offset-4 disabled:opacity-40"
           >
-            {purchase.isPending
-              ? "Płacę…"
-              : error
-                ? "Spróbuj ponownie"
-                : `Zapłać ${formatPrice(totalCents)}`}
+            Anuluj
           </button>
-        )}
-        <button
-          disabled={purchase.isPending}
-          type="button"
-          onClick={onCancel}
-          className="text-muted underline underline-offset-4 disabled:opacity-40"
-        >
-          Anuluj
-        </button>
-      </div>
+        </div>
+      )}
     </div>
   );
 }

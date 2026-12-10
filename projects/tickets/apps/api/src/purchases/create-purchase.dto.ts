@@ -1,8 +1,16 @@
-import { IsInt, Max, Min } from 'class-validator';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  ArrayUnique,
+  IsArray,
+  IsUUID,
+} from 'class-validator';
 
 export class CreatePurchaseDto {
-  @IsInt()
-  @Min(1)
-  @Max(10)
-  quantity!: number;
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(10)
+  @ArrayUnique()
+  @IsUUID('4', { each: true })
+  seatIds!: string[];
 }

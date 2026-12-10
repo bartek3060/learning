@@ -48,7 +48,11 @@ export function SeatMap({
             Scena
           </div>
 
-          <div role="group" aria-label="Mapa sali" className="flex flex-col gap-1.5">
+          <div
+            role="group"
+            aria-label="Mapa sali"
+            className="flex flex-col gap-1.5"
+          >
             {rows.map(([row, rowSeats]) => (
               <div
                 key={row}
@@ -56,7 +60,10 @@ export function SeatMap({
                 aria-label={`Rząd ${row}`}
                 className="flex items-center gap-1.5"
               >
-                <span aria-hidden="true" className="w-5 font-display text-sm text-muted">
+                <span
+                  aria-hidden="true"
+                  className="w-5 font-display text-sm text-muted"
+                >
                   {row}
                 </span>
                 {rowSeats.map((seat) => {
@@ -79,7 +86,10 @@ export function SeatMap({
                     </button>
                   );
                 })}
-                <span aria-hidden="true" className="w-5 text-right font-display text-sm text-muted">
+                <span
+                  aria-hidden="true"
+                  className="w-5 text-right font-display text-sm text-muted"
+                >
                   {row}
                 </span>
               </div>
@@ -90,11 +100,17 @@ export function SeatMap({
 
       <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
         <li className="flex items-center gap-2">
-          <span aria-hidden="true" className="size-3.5 rounded-sm border border-ink/30 bg-white" />
+          <span
+            aria-hidden="true"
+            className="size-3.5 rounded-sm border border-ink/30 bg-white"
+          />
           Wolne
         </li>
         <li className="flex items-center gap-2">
-          <span aria-hidden="true" className="size-3.5 rounded-sm border border-ink bg-ticket" />
+          <span
+            aria-hidden="true"
+            className="size-3.5 rounded-sm border border-ink bg-ticket"
+          />
           Twoje
         </li>
         <li className="flex items-center gap-2">

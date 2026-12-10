@@ -2,6 +2,7 @@ import {
   Check,
   Column,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
@@ -9,6 +10,7 @@ import {
 } from 'typeorm';
 
 import { Event } from '../events/event.entity';
+import { Purchase } from '../purchases/purchase.entity';
 
 export enum SeatStatus {
   Available = 'available',
@@ -47,4 +49,12 @@ export class Seat {
 
   @Column({ type: 'timestamptz', nullable: true })
   reservedUntil!: Date | null;
+
+  @Index()
+  @Column({ type: 'uuid', nullable: true })
+  purchaseId!: string | null;
+
+  @ManyToOne(() => Purchase, { nullable: true })
+  @JoinColumn({ name: 'purchaseId' })
+  purchase!: Purchase | null;
 }

@@ -17,4 +17,9 @@ export class FakePaymentGateway {
 
     return `fake_payment_id_${Math.random().toString(36).substring(2, 15)}`;
   }
+
+  public async refund(paymentId: string): Promise<void> {
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    console.log(`Refunded ${paymentId}`);
+  }
 }

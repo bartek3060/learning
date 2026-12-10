@@ -1,6 +1,7 @@
 import { useCallback, useReducer } from "react";
 import { formatSeats } from "../../../lib/format";
 import type { EventDto } from "../../events/api/get-events";
+import { PurchaseConfirmation } from "../../purchases/components/purchase-confirmation";
 import { PurchasePanel } from "../../purchases/components/purchase-panel";
 import { useSeats } from "../api/get-seats";
 import { useReleaseReservation } from "../api/release-reservation";
@@ -41,7 +42,9 @@ export function SeatReservationPanel({
   const selectedSeatIds =
     state.status === "selecting" || state.status === "reserving"
       ? state.selectedSeatIds
-      : state.seatIds;
+      : state.status === "purchased"
+        ? []
+        : state.seatIds;
 
   const reserve = () => {
     if (state.status !== "selecting") return;
@@ -58,7 +61,8 @@ export function SeatReservationPanel({
               ? { type: "reservationConflicted", unavailableSeatIds }
               : {
                   type: "reservationFailed",
-                  message: "Nie udało się zarezerwować miejsc. Spróbuj ponownie.",
+                  message:
+                    "Nie udało się zarezerwować miejsc. Spróbuj ponownie.",
                 },
           );
         },
@@ -71,9 +75,7 @@ export function SeatReservationPanel({
   }
 
   if (seats.isError) {
-    return (
-      <p className="mt-4 text-stamp">Nie udało się wczytać mapy sali.</p>
-    );
+    return <p className="mt-4 text-stamp">Nie udało się wczytać mapy sali.</p>;
   }
 
   return (
@@ -102,7 +104,9 @@ export function SeatReservationPanel({
           <button
             type="button"
             onClick={reserve}
-            disabled={state.status === "reserving" || selectedSeatIds.length === 0}
+            disabled={
+              state.status === "reserving" || selectedSeatIds.length === 0
+            }
             className="rounded-md bg-ink px-4 py-2 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
           >
             {state.status === "reserving" ? "Rezerwuję…" : "Zarezerwuj"}
@@ -123,10 +127,19 @@ export function SeatReservationPanel({
           <ReservationCountdown expiresAt={state.expiresAt} onExpire={expire} />
           <PurchasePanel
             event={event}
-            quantity={state.seatIds.length}
+            seatIds={state.seatIds}
             onCancel={releaseAndClose}
-            onBuyAgain={reset}
+            onPurchased={(purchase) =>
+              dispatch({ type: "purchaseSucceeded", purchase })
+            }
+            onStartOver={reset}
           />
+        </div>
+      )}
+
+      {state.status === "purchased" && (
+        <div className="mt-4 border-t border-ink/10 pt-4">
+          <PurchaseConfirmation purchase={state.purchase} onBuyAgain={reset} />
         </div>
       )}
 

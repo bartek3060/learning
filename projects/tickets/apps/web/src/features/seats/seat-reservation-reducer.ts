@@ -1,8 +1,11 @@
+import type { PurchaseDto } from "../purchases/api/create-purchase";
+
 export type ReservationState =
   | { status: "selecting"; selectedSeatIds: string[]; error: string | null }
   | { status: "reserving"; selectedSeatIds: string[] }
   | { status: "held"; seatIds: string[]; expiresAt: number }
-  | { status: "expired"; seatIds: string[] };
+  | { status: "expired"; seatIds: string[] }
+  | { status: "purchased"; purchase: PurchaseDto };
 
 export type ReservationAction =
   | { type: "seatToggled"; seatId: string }
@@ -16,7 +19,8 @@ export type ReservationAction =
   | { type: "reservationConflicted"; unavailableSeatIds: string[] }
   | { type: "reservationFailed"; message: string }
   | { type: "reservationExpired" }
-  | { type: "reset" };
+  | { type: "reset" }
+  | { type: "purchaseSucceeded"; purchase: PurchaseDto };
 
 export const initialReservationState: ReservationState = {
   status: "selecting",
@@ -84,6 +88,10 @@ export const seatReservationReducer = (
 
     case "reset": {
       return initialReservationState;
+    }
+    case "purchaseSucceeded": {
+      if (state.status !== "held") return state;
+      return { status: "purchased", purchase: action.purchase };
     }
 
     default:

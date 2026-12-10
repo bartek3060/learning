@@ -5,10 +5,11 @@ import { Purchase } from './purchase.entity';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Event } from '../events/event.entity';
 import { FakePaymentGateway } from './fake-payment-gateway';
+import { Seat } from '../seats/seat.entity';
 
 @Module({
   controllers: [PurchasesController],
   providers: [PurchasesService, FakePaymentGateway],
-  imports: [TypeOrmModule.forFeature([Purchase, Event])],
+  imports: [TypeOrmModule.forFeature([Purchase, Event, Seat])],
 })
 export class PurchasesModule {}
