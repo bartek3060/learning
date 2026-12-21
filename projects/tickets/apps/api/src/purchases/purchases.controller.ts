@@ -27,6 +27,7 @@ export class PurchasesController {
       idempotencyKey,
       clientId,
       dto.seatIds,
+      dto.email,
     );
   }
 }

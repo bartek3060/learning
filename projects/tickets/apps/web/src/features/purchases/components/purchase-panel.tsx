@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { formatPrice, formatTickets } from "../../../lib/format";
 import type { EventDto } from "../../events/api/get-events";
 import { useCreatePurchase, type PurchaseDto } from "../api/create-purchase";
 import { getPurchaseError } from "../api/purchase-error";
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 interface PurchasePanelProps {
   event: EventDto;
@@ -22,7 +24,10 @@ export function PurchasePanel({
   const [idempotencyKey, setIdempotencyKey] = useState(() =>
     crypto.randomUUID(),
   );
+  const emailId = useId();
+  const [email, setEmail] = useState("");
   const purchase = useCreatePurchase();
+  const isEmailValid = EMAIL_PATTERN.test(email);
 
   const quantity = seatIds.length;
   const totalCents = event.priceCents * quantity;
@@ -30,9 +35,17 @@ export function PurchasePanel({
 
   const pay = (key: string = idempotencyKey) => {
     purchase.mutate(
-      { eventId: event.id, seatIds, idempotencyKey: key },
+      { eventId: event.id, seatIds, email, idempotencyKey: key },
       { onSuccess: onPurchased },
     );
+  };
+
+  const changeEmail = (next: string) => {
+    setEmail(next);
+    if (purchase.isError) {
+      setIdempotencyKey(crypto.randomUUID());
+      purchase.reset();
+    }
   };
 
   const retry = () => {
@@ -50,7 +63,21 @@ export function PurchasePanel({
       className="mt-4 border-t border-ink/10 pt-4"
       data-idempotency-key={idempotencyKey}
     >
-      <p className="text-muted">
+      <label htmlFor={emailId} className="block font-semibold">
+        E-mail do wysyłki biletu
+      </label>
+      <input
+        id={emailId}
+        type="email"
+        autoComplete="email"
+        required
+        value={email}
+        disabled={purchase.isPending}
+        onChange={(e) => changeEmail(e.target.value)}
+        className="mt-1 w-full max-w-sm rounded-md border border-ink/30 bg-white px-3 py-2 disabled:opacity-60"
+      />
+
+      <p className="mt-3 text-muted">
         {formatTickets(quantity)}, razem{" "}
         <span className="font-semibold text-ink">
           {formatPrice(totalCents)}
@@ -75,7 +102,7 @@ export function PurchasePanel({
         <div className="mt-4 flex flex-wrap items-center gap-4">
           {error?.canRetry !== false && (
             <button
-              disabled={purchase.isPending}
+              disabled={purchase.isPending || !isEmailValid}
               type="button"
               onClick={error ? retry : () => pay()}
               className="rounded-md bg-ink px-4 py-2 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"

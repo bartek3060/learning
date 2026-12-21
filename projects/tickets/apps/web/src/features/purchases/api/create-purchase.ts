@@ -12,17 +12,19 @@ export interface PurchaseDto {
 export interface CreatePurchaseInput {
   eventId: string;
   seatIds: string[];
+  email: string;
   idempotencyKey: string;
 }
 
 const createPurchase = async ({
   eventId,
   seatIds,
+  email,
   idempotencyKey,
 }: CreatePurchaseInput): Promise<PurchaseDto> => {
   const response = await api.post<PurchaseDto>(
     `/events/${eventId}/purchases`,
-    { seatIds },
+    { seatIds, email },
     { headers: { "Idempotency-Key": idempotencyKey } },
   );
   return response.data;

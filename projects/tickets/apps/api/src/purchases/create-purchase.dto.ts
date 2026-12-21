@@ -3,6 +3,7 @@ import {
   ArrayMinSize,
   ArrayUnique,
   IsArray,
+  IsEmail,
   IsUUID,
 } from 'class-validator';
 
@@ -13,4 +14,7 @@ export class CreatePurchaseDto {
   @ArrayUnique()
   @IsUUID('4', { each: true })
   seatIds!: string[];
+
+  @IsEmail()
+  email!: string;
 }

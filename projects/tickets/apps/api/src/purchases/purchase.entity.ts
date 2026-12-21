@@ -29,4 +29,10 @@ export class Purchase {
 
   @Column({ type: 'varchar', length: 255, unique: true })
   paymentId!: string;
+
+  @Column({ type: 'text' })
+  email!: string;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  ticketSentAt!: Date | null;
 }

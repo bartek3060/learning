@@ -13,6 +13,7 @@ import { FakePaymentGateway } from './fake-payment-gateway';
 import { PaymentDeclinedError } from './payment-declined.error';
 import { Seat, SeatStatus } from '../seats/seat.entity';
 import { isHeldBy, PAYMENT_HOLD_SECONDS } from '../seats/seat-reservation';
+import { OutboxMessage } from '../outbox/outbox-message.entity';
 
 export interface PurchaseResult {
   purchaseId: string;
@@ -38,6 +39,7 @@ export class PurchasesService {
     idempotencyKey: string,
     clientId: string,
     seatIds: string[],
+    email: string,
   ): Promise<PurchaseResult> {
     const existingPurchase = await this.purchaseRepository.findOne({
       where: { idempotencyKey },
@@ -77,6 +79,7 @@ export class PurchasesService {
       idempotencyKey,
       paymentId,
       amountCents,
+      email,
     );
   }
 
@@ -143,6 +146,7 @@ export class PurchasesService {
     idempotencyKey: string,
     paymentId: string,
     amountCents: number,
+    email: string,
   ): Promise<PurchaseResult> {
     const result = await this.dataSource.transaction(async (manager) => {
       const seats = await manager.find(Seat, {
@@ -170,6 +174,7 @@ export class PurchasesService {
         amountCents,
         idempotencyKey,
         paymentId,
+        email,
       });
 
       await manager.update(
@@ -182,6 +187,11 @@ export class PurchasesService {
           reservedUntil: null,
         },
       );
+
+      await manager.save(OutboxMessage, {
+        type: 'send-ticket',
+        payload: { purchaseId: purchase.id },
+      });
 
       return { ok: true as const, purchase };
     });

@@ -1,5 +1,11 @@
 {
   "files.associations": {
     "*.css": "tailwindcss"
-  }
+  },
+  "oxc.typeAware": true,
+  "editor.codeActionsOnSave": {
+    "source.fixAll.oxc": "explicit"
+  },
+  "oxc.path.oxlint": "/Users/bartek/coding/learning/projects/tickets/node_modules/.bin/oxlint",
+  "oxc.path.tsgolint": "/Users/bartek/coding/learning/projects/tickets/node_modules/.bin/tsgolint"
 }

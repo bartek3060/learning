@@ -5,6 +5,7 @@ const API_URL = 'http://localhost:3000/api';
 const MISSING_EVENT_ID = '00000000-0000-4000-8000-000000000000';
 const MAX_ATTEMPTS = 30;
 const PAYMENT_STARTED_AFTER_MS = 400;
+const BUYER_EMAIL = 'buyer@example.com';
 
 type PurchaseBody = {
   purchaseId?: string;
@@ -120,7 +121,7 @@ async function main(): Promise<void> {
       await resetSeats(seatIds);
       await reserve(event!.id, seatIds, clientId);
       const key = crypto.randomUUID();
-      const result = await purchase(event!.id, { seatIds }, headersFor(clientId, key));
+      const result = await purchase(event!.id, { seatIds, email: BUYER_EMAIL }, headersFor(clientId, key));
       if (result.status !== 402) return { key, result };
     }
     throw new Error(`${MAX_ATTEMPTS} declined payments in a row - check FakePaymentGateway`);
@@ -151,7 +152,7 @@ async function main(): Promise<void> {
         [...seats.values()],
       );
 
-      const retry = await purchase(event.id, { seatIds }, headersFor(clientId, key));
+      const retry = await purchase(event.id, { seatIds, email: BUYER_EMAIL }, headersFor(clientId, key));
       check(
         'Retry with the same key → replayed, same purchaseId and seatIds',
         retry.status === 201 &&
@@ -161,7 +162,7 @@ async function main(): Promise<void> {
         retry,
       );
 
-      const otherSeats = await purchase(event.id, { seatIds: pair(1) }, headersFor(clientId, key));
+      const otherSeats = await purchase(event.id, { seatIds: pair(1), email: BUYER_EMAIL }, headersFor(clientId, key));
       check('Same key, different seats → 422', otherSeats.status === 422, otherSeats);
     }
 
@@ -171,7 +172,7 @@ async function main(): Promise<void> {
       const seatIds = pair(1);
       await resetSeats(seatIds);
       await reserve(event.id, seatIds, owner);
-      const result = await purchase(event.id, { seatIds }, headersFor(stranger, crypto.randomUUID()));
+      const result = await purchase(event.id, { seatIds, email: BUYER_EMAIL }, headersFor(stranger, crypto.randomUUID()));
       const seats = await loadSeats(seatIds);
       check(
         "Buying someone else's reservation → 409 with both seats, seats stay reserved by the owner",
@@ -191,14 +192,14 @@ async function main(): Promise<void> {
         `UPDATE seats SET "reservedUntil" = now() - interval '1 second' WHERE id = ANY($1::uuid[])`,
         [seatIds],
       );
-      const result = await purchase(event.id, { seatIds }, headersFor(clientId, crypto.randomUUID()));
+      const result = await purchase(event.id, { seatIds, email: BUYER_EMAIL }, headersFor(clientId, crypto.randomUUID()));
       check('Expired reservation → 409', result.status === 409, result);
     }
 
     {
       const seatIds = pair(1);
       await resetSeats(seatIds);
-      const result = await purchase(event.id, { seatIds }, headersFor(crypto.randomUUID(), crypto.randomUUID()));
+      const result = await purchase(event.id, { seatIds, email: BUYER_EMAIL }, headersFor(crypto.randomUUID(), crypto.randomUUID()));
       check('Seats without any reservation → 409', result.status === 409, result);
     }
 
@@ -212,7 +213,7 @@ async function main(): Promise<void> {
         await resetSeats(seatIds);
         await reserve(event.id, seatIds, owner);
         const key = crypto.randomUUID();
-        const request = purchase(event.id, { seatIds }, headersFor(owner, key));
+        const request = purchase(event.id, { seatIds, email: BUYER_EMAIL }, headersFor(owner, key));
         await sleep(PAYMENT_STARTED_AFTER_MS);
         await db.query(
           `UPDATE seats SET "reservedBy" = $2, "reservedUntil" = now() + interval '10 minutes'
@@ -250,7 +251,7 @@ async function main(): Promise<void> {
       for (let attempt = 0; attempt < MAX_ATTEMPTS && !declined; attempt++) {
         await resetSeats(seatIds);
         await reserve(event.id, seatIds, clientId);
-        const result = await purchase(event.id, { seatIds }, headersFor(clientId, crypto.randomUUID()));
+        const result = await purchase(event.id, { seatIds, email: BUYER_EMAIL }, headersFor(clientId, crypto.randomUUID()));
         if (result.status === 402) declined = result;
       }
       const seats = await loadSeats(seatIds);
@@ -269,7 +270,7 @@ async function main(): Promise<void> {
       await reserve(event.id, seatIds, clientId);
       const key = crypto.randomUUID();
       const all = await Promise.all(
-        Array.from({ length: 20 }, () => purchase(event.id, { seatIds }, headersFor(clientId, key))),
+        Array.from({ length: 20 }, () => purchase(event.id, { seatIds, email: BUYER_EMAIL }, headersFor(clientId, key))),
       );
       const statuses = countStatuses(all);
       const processed = (statuses[201] ?? 0) + (statuses[402] ?? 0);
@@ -284,13 +285,13 @@ async function main(): Promise<void> {
       const clientId = crypto.randomUUID();
       const seatIds = pair(4);
       const cases: [string, Promise<Result>, number][] = [
-        ['missing Idempotency-Key', purchase(event.id, { seatIds }, { 'X-Client-Id': clientId }), 400],
-        ['missing X-Client-Id', purchase(event.id, { seatIds }, { 'Idempotency-Key': crypto.randomUUID() }), 400],
-        ['empty seatIds', purchase(event.id, { seatIds: [] }, headersFor(clientId, crypto.randomUUID())), 400],
-        ['quantity instead of seatIds', purchase(event.id, { quantity: 2 }, headersFor(clientId, crypto.randomUUID())), 400],
-        ['eventId is not a uuid', purchase('abc', { seatIds }, headersFor(clientId, crypto.randomUUID())), 400],
-        ['missing event', purchase(MISSING_EVENT_ID, { seatIds }, headersFor(clientId, crypto.randomUUID())), 404],
-        ['seat does not exist', purchase(event.id, { seatIds: [crypto.randomUUID()] }, headersFor(clientId, crypto.randomUUID())), 404],
+        ['missing Idempotency-Key', purchase(event.id, { seatIds, email: BUYER_EMAIL }, { 'X-Client-Id': clientId }), 400],
+        ['missing X-Client-Id', purchase(event.id, { seatIds, email: BUYER_EMAIL }, { 'Idempotency-Key': crypto.randomUUID() }), 400],
+        ['empty seatIds', purchase(event.id, { seatIds: [], email: BUYER_EMAIL }, headersFor(clientId, crypto.randomUUID())), 400],
+        ['quantity instead of seatIds', purchase(event.id, { quantity: 2, email: BUYER_EMAIL }, headersFor(clientId, crypto.randomUUID())), 400],
+        ['eventId is not a uuid', purchase('abc', { seatIds, email: BUYER_EMAIL }, headersFor(clientId, crypto.randomUUID())), 400],
+        ['missing event', purchase(MISSING_EVENT_ID, { seatIds, email: BUYER_EMAIL }, headersFor(clientId, crypto.randomUUID())), 404],
+        ['seat does not exist', purchase(event.id, { seatIds: [crypto.randomUUID()], email: BUYER_EMAIL }, headersFor(clientId, crypto.randomUUID())), 404],
       ];
       for (const [name, request, expected] of cases) {
         const result = await request;
