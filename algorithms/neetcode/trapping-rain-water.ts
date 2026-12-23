@@ -1,5 +1,5 @@
 // Time: O(n), Space: O(n)
-class TrappingRainWaterSolution {
+class TrappingRainWaterBasinsSolution {
   trap(height: number[]): number {
     const highestIndex = height.reduce(
       (highest, columnHeight, index) =>
@@ -31,5 +31,30 @@ class TrappingRainWaterSolution {
     });
 
     return water;
+  }
+}
+
+// Time: O(n), Space: O(1)
+class TrappingRainWaterSolution {
+  trap(height: number[]): number {
+    let left = 0;
+    let right = height.length - 1;
+    let maxLeft = height[left];
+    let maxRight = height[right];
+    let total = 0;
+
+    while (left < right) {
+      if (height[left] > height[right]) {
+        right--;
+        maxRight = Math.max(maxRight, height[right]);
+        total += maxRight - height[right];
+      } else {
+        left++;
+        maxLeft = Math.max(maxLeft, height[left]);
+        total += maxLeft - height[left];
+      }
+    }
+
+    return total;
   }
 }
