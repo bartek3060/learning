@@ -24,6 +24,7 @@
     "test:e2e": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config ./test/jest-e2e.json",
     "test:purchases": "tsx scripts/purchases-attack.ts",
     "test:reservations": "tsx scripts/reservations-attack.ts",
+    "test:ticket-mail": "tsx scripts/ticket-mail-check.ts",
     "seed": "tsx scripts/seed.ts"
   },
   "dependencies": {

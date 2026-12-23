@@ -8,9 +8,13 @@ import { OutboxMessage } from './outbox-message.entity';
 
 export const RELAY_BATCH_SIZE = 50;
 
+const DAY_IN_SECONDS = 24 * 60 * 60;
+
 export const TICKET_JOB_OPTIONS = {
   attempts: 5,
   backoff: { type: 'exponential', delay: 1_000, jitter: 0.5 },
+  removeOnComplete: { age: DAY_IN_SECONDS },
+  removeOnFail: { age: 7 * DAY_IN_SECONDS },
 };
 
 @Injectable()

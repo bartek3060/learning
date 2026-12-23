@@ -9,7 +9,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { EventsModule } from './events/events.module';
 import { PurchasesModule } from './purchases/purchases.module';
 import { IdempotencyModule } from '@nestjs/idempotency';
-import { TypeOrmIdempotencyStore } from './idempotency/typeorm-idempotency.store';
+import { IdempotencyStoreModule } from './idempotency/idempotency-store.module';
 import { SeatsModule } from './seats/seats.module';
 import { TicketMailModule } from './ticket-mail/ticket-mail.module';
 import { OutboxModule } from './outbox/outbox.module';
@@ -37,6 +37,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       }),
     }),
     IdempotencyModule.forRoot({ scope: false }),
+    IdempotencyStoreModule,
     EventsModule,
     PurchasesModule,
     SeatsModule,
@@ -44,6 +45,6 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     OutboxModule,
   ],
   controllers: [AppController],
-  providers: [AppService, TypeOrmIdempotencyStore],
+  providers: [AppService],
 })
 export class AppModule {}
