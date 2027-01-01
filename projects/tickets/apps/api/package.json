@@ -25,6 +25,7 @@
     "test:purchases": "tsx scripts/purchases-attack.ts",
     "test:reservations": "tsx scripts/reservations-attack.ts",
     "test:ticket-mail": "tsx scripts/ticket-mail-check.ts",
+    "test:events-cache": "tsx scripts/events-cache-check.ts",
     "seed": "tsx scripts/seed.ts"
   },
   "dependencies": {
