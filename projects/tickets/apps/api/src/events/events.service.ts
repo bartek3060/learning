@@ -1,27 +1,28 @@
 import {
   BadRequestException,
+  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Event } from './event.entity';
-import { SwrCache } from '../cache/swr-cache';
 import { UpdateEventDto } from './update-event.dto';
+import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
 
 const EVENTS_CACHE_KEY = 'events';
-const EVENTS_CACHE_OPTIONS = { freshMs: 30_000, staleMs: 600_000 };
+const EVENTS_CACHE_OPTIONS = { ttl: 600_000, refreshThreshold: 570_000 };
 
 @Injectable()
 export class EventsService {
   constructor(
     @InjectRepository(Event)
     private readonly eventsRepository: Repository<Event>,
-    private readonly cache: SwrCache,
+    @Inject(CACHE_MANAGER) private readonly cache: Cache,
   ) {}
 
   public async getEvents(): Promise<Event[]> {
-    return await this.cache.getOrLoad(
+    return await this.cache.wrap(
       EVENTS_CACHE_KEY,
       () =>
         this.eventsRepository.find({
@@ -41,6 +42,6 @@ export class EventsService {
       throw new NotFoundException(`Event with id ${id} not found`);
     }
 
-    await this.cache.invalidate(EVENTS_CACHE_KEY);
+    await this.cache.del(EVENTS_CACHE_KEY);
   }
 }

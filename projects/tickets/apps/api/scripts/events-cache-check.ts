@@ -4,13 +4,14 @@ import { DataSource } from 'typeorm';
 
 const API_URL = 'http://localhost:3000/api';
 const MISSING_EVENT_ID = '00000000-0000-4000-8000-000000000000';
-const CACHE_KEY = 'cache:events';
+const CACHE_KEY = 'cache::cache:events';
+const REMAINING_TTL_BELOW_THRESHOLD_MS = 60_000;
 const CONCURRENT_REQUESTS = 50;
 const WAIT_TIMEOUT_MS = 5_000;
 const POLL_MS = 100;
 
 type EventDto = { id: string; name: string };
-type CacheEntry = { value: EventDto[]; freshUntil: number };
+type CacheEntry = { value: EventDto[]; expires: number };
 
 let failures = 0;
 
@@ -82,7 +83,8 @@ async function main(): Promise<void> {
 
     {
       const entry = JSON.parse((await redis.get(CACHE_KEY)) ?? 'null') as CacheEntry | null;
-      if (entry) await redis.set(CACHE_KEY, JSON.stringify({ ...entry, freshUntil: 0 }), 'KEEPTTL');
+      const expires = Date.now() + REMAINING_TTL_BELOW_THRESHOLD_MS;
+      if (entry) await redis.set(CACHE_KEY, JSON.stringify({ ...entry, expires }), 'KEEPTTL');
       const firstName = await listedName(event.id);
       const refreshed = await waitFor(
         async () => (await listedName(event.id)) === 'Changed behind the API',
